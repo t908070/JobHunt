@@ -34,3 +34,5 @@ export interface SkillRunner {
   /** Streams events so the editor can show progress and a diff as it happens. */
   run(input: SkillRunInput): AsyncIterable<SkillRunEvent>;
 }
+
+export * from "./resume";

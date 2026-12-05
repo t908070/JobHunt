@@ -56,3 +56,4 @@ export interface NormalizedPosting {
   postedAt: Date | null;
   raw: unknown;
 }
+export * from "./profile";

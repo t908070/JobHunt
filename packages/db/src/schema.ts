@@ -21,6 +21,7 @@ import {
   LOCALES,
   REMOTE_TYPES,
   SALARY_PERIODS,
+  type ProfileData,
 } from "@jobhunt/shared";
 
 // Columns are camelCase in TypeScript and snake_case in Postgres (casing: "snake_case").
@@ -276,6 +277,8 @@ export const resumes = pgTable("resumes", {
   format: text({ enum: ["markdown", "json_resume"] }).notNull().default("markdown"),
   /** Uploaded original (Supabase Storage / S3 key), kept for re-parsing. */
   originalFileKey: text(),
+  originalFileName: text(),
+  originalMimeType: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -298,6 +301,22 @@ export const resumeVersions = pgTable(
   },
   (t) => [uniqueIndex("resume_versions_resume_version_idx").on(t.resumeId, t.version)],
 );
+
+/**
+ * One profile per user: parsed from a resume, then reviewed and edited by the
+ * user. Read by the autofill extension. Stored as one JSON document because it
+ * is always read and written whole; its shape is profileDataSchema.
+ */
+export const profiles = pgTable("profiles", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb().$type<ProfileData>().notNull(),
+  /** The upload the profile was last filled from. */
+  sourceResumeId: uuid().references(() => resumes.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 // ───────────────────────── Applications ─────────────────────────
 
