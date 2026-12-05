@@ -1,5 +1,7 @@
 import { Link } from "@/i18n/navigation";
+import { getSession } from "@/lib/auth";
 import { searchJobs, type JobListItem } from "@/lib/jobs";
+import { blockCompany, hideJob, markApplied } from "./actions";
 import { COUNTRIES, type Country } from "@jobhunt/shared";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -19,7 +21,10 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
   const t = await getTranslations("jobs");
-  const { items, hasMore } = await searchJobs({ q, country, includeAgencies, page });
+  const session = await getSession();
+  const signedIn = Boolean(session);
+  // Signed in: jobs you applied to or hid (and their reposts) and blocked companies are left out.
+  const { items, hasMore } = await searchJobs({ q, country, includeAgencies, page, userId: session?.user.id });
 
   const pageHref = (p: number) => ({
     pathname: "/jobs" as const,
@@ -50,10 +55,16 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
         </label>
       </form>
 
+      {!signedIn && (
+        <p className="mt-6 text-sm text-stone-500">
+          <Link href="/login" className="underline">{t("loginToSave")}</Link>
+        </p>
+      )}
+
       <ul className="mt-6 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
         {items.length === 0 && <li className="p-6 text-sm text-stone-500">{t("empty")}</li>}
         {items.map((job) => (
-          <JobRow key={job.id} job={job} />
+          <JobRow key={job.id} job={job} signedIn={signedIn} />
         ))}
       </ul>
 
@@ -65,7 +76,7 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
   );
 }
 
-async function JobRow({ job }: { job: JobListItem }) {
+async function JobRow({ job, signedIn }: { job: JobListItem; signedIn: boolean }) {
   const t = await getTranslations("jobs");
   const format = await getFormatter();
   const isNew = Date.now() - job.firstSeenAt.getTime() < 3 * 24 * 3600 * 1000;
@@ -93,6 +104,19 @@ async function JobRow({ job }: { job: JobListItem }) {
           {mode && ` · ${mode}`}
           {` · ${format.relativeTime(job.firstSeenAt)}`}
         </p>
+        {signedIn && (
+          <div className="mt-2 flex flex-wrap gap-3 text-xs text-stone-500">
+            <form action={markApplied.bind(null, job.id)}>
+              <button className="hover:text-emerald-700">✓ {t("markApplied")}</button>
+            </form>
+            <form action={hideJob.bind(null, job.id)}>
+              <button className="hover:text-stone-900">{t("hide")}</button>
+            </form>
+            <form action={blockCompany.bind(null, job.companyId)}>
+              <button className="hover:text-red-700">{t("blockCompany")}</button>
+            </form>
+          </div>
+        )}
       </div>
       <a
         href={job.applyUrl}

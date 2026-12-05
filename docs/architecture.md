@@ -51,3 +51,9 @@ We respect robots.txt, crawl each company at most once or twice a day, show a su
 - Gmail OAuth (`gmail.readonly`), with the user's consent. This is a Google *restricted* scope: a public launch needs Google's verification and an annual CASA security assessment. Until then, use it in testing mode (up to 100 test users) or offer a forwarding address.
 - `email_events` keeps the sender, subject, a short snippet and the classification, not full bodies. A rejection, interview or offer email moves the matching application.
 - Tokens are encrypted in `connected_accounts`.
+
+## Sign-in and language
+- Better Auth on our own Postgres (`users`, `sessions`, `accounts`, `verifications`). Email + password now; Google sign-in turns on when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are set.
+- Language for a URL without one ("/", "/jobs"): the `NEXT_LOCALE` cookie, then the visitor's country (Vercel/Cloudflare header: Taiwan → 繁中, US → English), then the browser's Accept-Language.
+- An account's language (`users.locale`) is set at sign-up to the language the person was browsing in, and updated by the language switcher. Every sign-in goes through `/api/after-sign-in`, which switches to it and sets the cookie.
+- A URL that already has a language (`/en/jobs`) is always respected, so shared links work.

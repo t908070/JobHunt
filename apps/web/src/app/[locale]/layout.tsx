@@ -1,5 +1,7 @@
 import { routing } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
+import { UserMenu } from "@/components/user-menu";
+import { getSession } from "@/lib/auth";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -21,7 +23,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("nav");
-  const other = locale === "zh-TW" ? "en" : "zh-TW";
+  const session = await getSession();
 
   return (
     <html lang={locale}>
@@ -31,7 +33,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             <nav className="mx-auto flex max-w-4xl items-center gap-6 px-4 py-3">
               <Link href="/" className="font-semibold tracking-tight">JobHunt</Link>
               <Link href="/jobs" className="text-sm text-stone-600 hover:text-stone-900">{t("jobs")}</Link>
-              <Link href="/jobs" locale={other} className="ml-auto text-sm text-stone-500 hover:text-stone-900">{t("language")}</Link>
+              <UserMenu userName={session ? session.user.name || session.user.email : null} />
             </nav>
           </header>
           <main className="mx-auto max-w-4xl px-4 py-8">{children}</main>

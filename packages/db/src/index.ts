@@ -12,3 +12,6 @@ export function createDb(url = process.env.DATABASE_URL) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+
+// Apps import query helpers from here, so the whole repo shares one drizzle-orm instance.
+export { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";

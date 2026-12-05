@@ -1,6 +1,14 @@
 {
-  "site": { "name": "JobHunt", "tagline": "台灣與美國的職缺，一次看清楚" },
-  "nav": { "jobs": "職缺", "language": "English" },
+  "site": {
+    "name": "JobHunt",
+    "tagline": "台灣與美國的職缺，一次看清楚"
+  },
+  "nav": {
+    "jobs": "職缺",
+    "language": "English",
+    "login": "登入",
+    "logout": "登出"
+  },
   "home": {
     "title": "找工作，不再被重複刊登和灌版公司淹沒",
     "body": "我們直接從公司官方招募系統收集職缺，自動合併重複刊登，並預設隱藏派遣和訓練機構的職缺。",
@@ -23,6 +31,24 @@
     "remote": "遠端",
     "hybrid": "混合",
     "prev": "上一頁",
-    "next": "下一頁"
+    "next": "下一頁",
+    "markApplied": "我申請過了",
+    "hide": "隱藏",
+    "blockCompany": "不再顯示這家公司",
+    "loginToSave": "登入後可以記錄申請、隱藏職缺"
+  },
+  "auth": {
+    "loginTitle": "登入",
+    "signupTitle": "建立帳號",
+    "name": "姓名",
+    "email": "電子郵件",
+    "password": "密碼（至少 8 個字元）",
+    "loginButton": "登入",
+    "signupButton": "註冊",
+    "google": "使用 Google 登入",
+    "toSignup": "還沒有帳號？註冊",
+    "toLogin": "已經有帳號？登入",
+    "invalidCredentials": "電子郵件或密碼不正確",
+    "genericError": "發生錯誤，請再試一次"
   }
 }

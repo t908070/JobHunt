@@ -1,6 +1,14 @@
 {
-  "site": { "name": "JobHunt", "tagline": "Jobs in Taiwan and the US, without the noise" },
-  "nav": { "jobs": "Jobs", "language": "繁體中文" },
+  "site": {
+    "name": "JobHunt",
+    "tagline": "Jobs in Taiwan and the US, without the noise"
+  },
+  "nav": {
+    "jobs": "Jobs",
+    "language": "繁體中文",
+    "login": "Sign in",
+    "logout": "Sign out"
+  },
   "home": {
     "title": "Job search without reposts and spam companies",
     "body": "We collect jobs straight from companies' own career systems, merge reposts automatically, and hide staffing and training-placement listings by default.",
@@ -23,6 +31,24 @@
     "remote": "Remote",
     "hybrid": "Hybrid",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "markApplied": "I applied",
+    "hide": "Hide",
+    "blockCompany": "Hide this company",
+    "loginToSave": "Sign in to track applications and hide jobs"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "signupTitle": "Create an account",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password (8+ characters)",
+    "loginButton": "Sign in",
+    "signupButton": "Sign up",
+    "google": "Continue with Google",
+    "toSignup": "No account? Sign up",
+    "toLogin": "Have an account? Sign in",
+    "invalidCredentials": "Wrong email or password",
+    "genericError": "Something went wrong. Please try again."
   }
 }

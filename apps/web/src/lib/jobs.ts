@@ -1,6 +1,6 @@
 import "server-only";
 import type { CompanyType, Country } from "@jobhunt/shared";
-import { sql } from "drizzle-orm";
+import { sql } from "@jobhunt/db";
 import { getDb } from "./db";
 
 /** Keep in sync with packages/sources/src/trust.ts TRUST_THRESHOLD. */
@@ -22,6 +22,7 @@ export interface JobSearch {
 export interface JobListItem {
   id: string;
   title: string;
+  companyId: string;
   companyName: string;
   companyType: CompanyType;
   country: Country | null;
@@ -45,6 +46,7 @@ export async function searchJobs(s: JobSearch): Promise<{ items: JobListItem[]; 
   const rows = await getDb().execute<{
     id: string;
     title: string;
+    company_id: string;
     company_name: string;
     company_type: CompanyType;
     country: Country | null;
@@ -62,7 +64,7 @@ export async function searchJobs(s: JobSearch): Promise<{ items: JobListItem[]; 
       join companies c on c.id = j.company_id
       where j.closed_at is null
         ${s.country ? sql`and j.country = ${s.country}` : sql``}
-        ${like ? sql`and (j.normalized_title like ${like} or lower(c.name) like ${like})` : sql``}
+        ${like ? sql`and (j.normalized_title like ${like} or lower(j.title) like ${like} or lower(c.name) like ${like})` : sql``}
         ${
           s.includeAgencies
             ? sql``
@@ -76,7 +78,7 @@ export async function searchJobs(s: JobSearch): Promise<{ items: JobListItem[]; 
             : sql``
         }
     )
-    select id, title, company_name, company_type, country, city, remote_type, apply_url,
+    select id, title, company_id, company_name, company_type, country, city, remote_type, apply_url,
            posting_count, first_seen_at, last_seen_at
     from matched
     order by (rn - 1) / ${PER_COMPANY_BUCKET}, first_seen_at desc, id
@@ -86,6 +88,7 @@ export async function searchJobs(s: JobSearch): Promise<{ items: JobListItem[]; 
   const items = rows.slice(0, PAGE_SIZE).map((r) => ({
     id: r.id,
     title: r.title,
+    companyId: r.company_id,
     companyName: r.company_name,
     companyType: r.company_type,
     country: r.country,

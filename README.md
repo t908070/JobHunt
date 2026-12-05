@@ -9,7 +9,7 @@ Requires Node 22+, pnpm, and PostgreSQL 16 with `pg_trgm` (Homebrew `postgresql@
 ```bash
 pnpm install
 createdb jobhunt                 # once
-cp .env.example .env             # DATABASE_URL=postgres://localhost:5432/jobhunt
+cp .env.example .env             # then set BETTER_AUTH_SECRET: openssl rand -base64 32
 pnpm db:migrate                  # create tables
 pnpm crawl                       # fetch jobs from the curated companies
 pnpm dev                         # http://localhost:3000

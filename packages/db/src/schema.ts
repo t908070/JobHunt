@@ -42,13 +42,77 @@ export const jobSourceEnum = pgEnum("job_source", JOB_SOURCES);
 
 // ───────────────────────── Users ─────────────────────────
 
+// The four auth tables follow Better Auth's model (user, session, account, verification).
+// `users` also holds our own profile fields.
+
 export const users = pgTable("users", {
   id: id(),
   email: text().notNull().unique(),
-  name: text(),
+  emailVerified: boolean().notNull().default(false),
+  name: text().notNull().default(""),
+  image: text(),
+  /**
+   * UI language. Set at sign-up from the language the user was browsing in,
+   * changed by the language switcher, applied again at every sign-in.
+   */
   locale: localeEnum().notNull().default("zh-TW"),
   createdAt: createdAt(),
+  updatedAt: updatedAt(),
 });
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token: text().notNull().unique(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** Sign-in methods: "credential" (hashed password) or an OAuth provider such as Google. */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    providerId: text().notNull(),
+    accountId: text().notNull(),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("accounts_user_idx").on(t.userId)],
+);
+
+/** Short-lived tokens: email verification, password reset. */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: id(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("verifications_identifier_idx").on(t.identifier)],
+);
 
 // ───────────────────────── Companies ─────────────────────────
 
