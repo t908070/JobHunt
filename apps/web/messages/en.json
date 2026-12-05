@@ -1,0 +1,28 @@
+{
+  "site": { "name": "JobHunt", "tagline": "Jobs in Taiwan and the US, without the noise" },
+  "nav": { "jobs": "Jobs", "language": "繁體中文" },
+  "home": {
+    "title": "Job search without reposts and spam companies",
+    "body": "We collect jobs straight from companies' own career systems, merge reposts automatically, and hide staffing and training-placement listings by default.",
+    "cta": "Browse jobs"
+  },
+  "jobs": {
+    "title": "Jobs",
+    "search": "Search title or company",
+    "allCountries": "All regions",
+    "TW": "Taiwan",
+    "US": "United States",
+    "includeAgencies": "Show staffing, recruiter and training-placement listings",
+    "submit": "Search",
+    "empty": "No jobs match these filters.",
+    "apply": "Apply",
+    "new": "New",
+    "reposted": "Reposted {count}×",
+    "repostedHint": "This job was reposted. We merged the postings into one, so once you apply it won't come back.",
+    "agency": "Staffing / training",
+    "remote": "Remote",
+    "hybrid": "Hybrid",
+    "prev": "Previous",
+    "next": "Next"
+  }
+}

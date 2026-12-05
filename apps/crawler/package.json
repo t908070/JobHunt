@@ -1,0 +1,20 @@
+{
+  "name": "@jobhunt/crawler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "crawl": "tsx --env-file=../../.env src/crawl.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@jobhunt/db": "workspace:*",
+    "@jobhunt/shared": "workspace:*",
+    "@jobhunt/sources": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15"
+  }
+}

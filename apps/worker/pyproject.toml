@@ -1,0 +1,6 @@
+[project]
+name = "jobhunt-worker"
+version = "0.0.0"
+description = "Python jobs: resume parsing, Playwright crawling of career pages without an ATS (Phase 1+)."
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.120", "uvicorn>=0.38"]

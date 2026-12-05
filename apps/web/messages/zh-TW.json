@@ -1,0 +1,28 @@
+{
+  "site": { "name": "JobHunt", "tagline": "台灣與美國的職缺，一次看清楚" },
+  "nav": { "jobs": "職缺", "language": "English" },
+  "home": {
+    "title": "找工作，不再被重複刊登和灌版公司淹沒",
+    "body": "我們直接從公司官方招募系統收集職缺，自動合併重複刊登，並預設隱藏派遣和訓練機構的職缺。",
+    "cta": "瀏覽職缺"
+  },
+  "jobs": {
+    "title": "職缺",
+    "search": "搜尋職稱或公司",
+    "allCountries": "所有地區",
+    "TW": "台灣",
+    "US": "美國",
+    "includeAgencies": "顯示派遣、獵頭、訓練機構的職缺",
+    "submit": "搜尋",
+    "empty": "沒有符合條件的職缺。",
+    "apply": "前往申請",
+    "new": "新",
+    "reposted": "重新刊登 {count} 次",
+    "repostedHint": "這個職缺被重新刊登過，我們已合併成同一筆，申請過的話不會再出現。",
+    "agency": "派遣/訓練機構",
+    "remote": "遠端",
+    "hybrid": "混合",
+    "prev": "上一頁",
+    "next": "下一頁"
+  }
+}
