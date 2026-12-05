@@ -29,7 +29,7 @@ export const COMPANY_TYPES = [
 ] as const;
 export type CompanyType = (typeof COMPANY_TYPES)[number];
 
-export const JOB_SOURCES = ["greenhouse", "lever", "ashby", "jsonld"] as const;
+export const JOB_SOURCES = ["greenhouse", "lever", "ashby", "jsonld", "workday"] as const;
 export type JobSource = (typeof JOB_SOURCES)[number];
 
 export interface Salary {
@@ -55,5 +55,11 @@ export interface NormalizedPosting {
   salary: Salary | null;
   postedAt: Date | null;
   raw: unknown;
+  /**
+   * The source skipped fetching details because we already store this posting
+   * (Workday needs one request per job). Only source, sourceJobId and
+   * sourceUrl are reliable; ingest just marks the job as still open.
+   */
+  known?: boolean;
 }
 export * from "./profile";

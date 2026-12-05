@@ -85,6 +85,28 @@ export async function ingestCompany(db: Db, target: CrawlTarget, postings: Norma
   const normalizedCompany = company.normalizedName;
 
   for (const p of postings) {
+    if (p.known) {
+      // Already stored and still listed: keep it open, nothing else changed.
+      const touched = await db
+        .update(jobs)
+        .set({ lastSeenAt: new Date(), closedAt: null })
+        .where(
+          inArray(
+            jobs.id,
+            db
+              .select({ id: jobPostings.jobId })
+              .from(jobPostings)
+              .where(and(eq(jobPostings.source, p.source), eq(jobPostings.sourceJobId, p.sourceJobId))),
+          ),
+        )
+        .returning({ id: jobs.id });
+      await db
+        .update(jobPostings)
+        .set({ lastSeenAt: new Date() })
+        .where(and(eq(jobPostings.source, p.source), eq(jobPostings.sourceJobId, p.sourceJobId)));
+      if (touched.length) stats.unchanged++;
+      continue;
+    }
     // Only markets we serve (TW, US). Remote jobs with no country are skipped for now.
     if (!p.country) {
       stats.outOfMarket++;

@@ -5,11 +5,16 @@ export interface CrawlTarget {
   source: JobSource;
   /** ATS board slug (greenhouse/lever/ashby). */
   slug?: string;
-  /** Career page URL (jsonld). */
+  /** Career page URL (jsonld), or the Workday career site URL. */
   url?: string;
   /** Overrides the name the source reports, e.g. to use the legal or local name. */
   companyName?: string;
   domain?: string;
+}
+
+export interface FetchOptions {
+  /** Source job IDs we already store, so a source can skip fetching their details. */
+  knownIds?: Set<string>;
 }
 
 /**
@@ -19,5 +24,5 @@ export interface CrawlTarget {
  */
 export interface SourceAdapter {
   source: JobSource;
-  fetchPostings(target: CrawlTarget, fetchImpl?: typeof fetch): Promise<NormalizedPosting[]>;
+  fetchPostings(target: CrawlTarget, fetchImpl?: typeof fetch, options?: FetchOptions): Promise<NormalizedPosting[]>;
 }
