@@ -62,4 +62,57 @@ export interface NormalizedPosting {
    */
   known?: boolean;
 }
+/** Job function, derived from the title (packages/sources/src/classify.ts). */
+export const JOB_FUNCTIONS = [
+  "software",
+  "data_ai",
+  "hardware",
+  "product",
+  "program",
+  "design",
+  "marketing",
+  "sales",
+  "customer",
+  "operations",
+  "finance",
+  "hr",
+  "legal",
+  "other",
+] as const;
+export type JobFunction = (typeof JOB_FUNCTIONS)[number];
+
+/** Seniority, derived from the title. A title with no level word counts as mid. */
+export const SENIORITY_LEVELS = ["intern", "entry", "mid", "senior", "lead", "manager", "director"] as const;
+export type Seniority = (typeof SENIORITY_LEVELS)[number];
+
+/**
+ * Areas to filter by. One area covers the city names our location parser
+ * produces for it (compared case-insensitively), so "Bay Area" finds Mountain View too.
+ */
+export const METROS = {
+  taipei: { country: "TW", cities: ["Taipei", "New Taipei"] },
+  hsinchu: { country: "TW", cities: ["Hsinchu"] },
+  taoyuan: { country: "TW", cities: ["Taoyuan"] },
+  taichung: { country: "TW", cities: ["Taichung"] },
+  tainan: { country: "TW", cities: ["Tainan"] },
+  kaohsiung: { country: "TW", cities: ["Kaohsiung"] },
+  sf_bay: {
+    country: "US",
+    cities: [
+      "San Francisco", "Bay Area", "Mountain View", "Sunnyvale", "Palo Alto", "Menlo Park", "San Jose",
+      "Santa Clara", "Oakland", "Redwood City", "San Mateo", "Cupertino", "South San Francisco", "Fremont",
+    ],
+  },
+  seattle: { country: "US", cities: ["Seattle", "Bellevue", "Redmond", "Kirkland"] },
+  new_york: { country: "US", cities: ["New York", "New York City", "Brooklyn", "Jersey City"] },
+  austin: { country: "US", cities: ["Austin"] },
+  boston: { country: "US", cities: ["Boston", "Cambridge"] },
+  chicago: { country: "US", cities: ["Chicago"] },
+  los_angeles: { country: "US", cities: ["Los Angeles", "Santa Monica", "Irvine", "Culver City"] },
+  washington_dc: { country: "US", cities: ["Washington", "Washington DC", "Arlington", "Reston"] },
+  atlanta: { country: "US", cities: ["Atlanta"] },
+  denver: { country: "US", cities: ["Denver", "Boulder"] },
+} as const satisfies Record<string, { country: Country; cities: readonly string[] }>;
+export type Metro = keyof typeof METROS;
+
 export * from "./profile";

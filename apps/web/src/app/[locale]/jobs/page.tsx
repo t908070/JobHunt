@@ -1,14 +1,30 @@
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/lib/auth";
-import { searchJobs, type JobListItem } from "@/lib/jobs";
+import { JobFilters } from "@/components/job-filters";
+import { FILTER_KEYS, JOB_SORTS, type FilterName, type FilterSelection, type JobSort } from "@/lib/job-filter-keys";
+import { filterCounts, searchJobs, type JobListItem } from "@/lib/jobs";
 import { blockCompany, hideJob, markApplied } from "./actions";
-import { COUNTRIES, type Country } from "@jobhunt/shared";
+import {
+  COUNTRIES,
+  JOB_FUNCTIONS,
+  METROS,
+  REMOTE_TYPES,
+  SENIORITY_LEVELS,
+  type Country,
+  type JobFunction,
+  type Metro,
+  type RemoteType,
+  type Seniority,
+} from "@jobhunt/shared";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+/** "a,b" → the known values among a and b. */
+const many = <T extends string>(v: string | string[] | undefined, allowed: readonly T[]) =>
+  [...new Set((one(v) ?? "").split(","))].filter((x): x is T => allowed.includes(x as T));
 
 export default async function JobsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: SearchParams }) {
   const { locale } = await params;
@@ -19,17 +35,29 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
   const country = COUNTRIES.includes(countryParam as Country) ? (countryParam as Country) : undefined;
   const includeAgencies = one(sp.agencies) === "1";
   const page = Math.max(1, Number(one(sp.page)) || 1);
+  const functions = many<JobFunction>(sp[FILTER_KEYS.functions], JOB_FUNCTIONS);
+  const levels = many<Seniority>(sp[FILTER_KEYS.levels], SENIORITY_LEVELS);
+  // Areas outside the chosen country are dropped.
+  const metros = many<Metro>(sp[FILTER_KEYS.metros], Object.keys(METROS) as Metro[]).filter((m) => !country || METROS[m].country === country);
+  const remote = many<RemoteType>(sp[FILTER_KEYS.remote], REMOTE_TYPES);
+  const selected: FilterSelection = { functions, levels, metros, remote };
+  const sortParam = one(sp.sort);
+  const sort: JobSort = JOB_SORTS.includes(sortParam as JobSort) ? (sortParam as JobSort) : "relevant";
 
   const t = await getTranslations("jobs");
   const session = await getSession();
   const signedIn = Boolean(session);
   // Signed in: jobs you applied to or hid (and their reposts) and blocked companies are left out.
-  const { items, hasMore } = await searchJobs({ q, country, includeAgencies, page, userId: session?.user.id });
+  const search = { q, country, includeAgencies, functions, levels, metros, remote, userId: session?.user.id };
+  const [{ items, hasMore }, counts] = await Promise.all([searchJobs({ ...search, page, sort }), filterCounts(search)]);
 
-  const pageHref = (p: number) => ({
-    pathname: "/jobs" as const,
-    query: { ...(q && { q }), ...(country && { country }), ...(includeAgencies && { agencies: "1" }), page: String(p) },
-  });
+  const baseQuery: Record<string, string> = { ...(q && { q }), ...(country && { country }), ...(includeAgencies && { agencies: "1" }) };
+  const filterQuery = Object.fromEntries(
+    (Object.entries(FILTER_KEYS) as [FilterName, string][]).filter(([n]) => selected[n].length).map(([n, key]) => [key, selected[n].join(",")]),
+  );
+  // Filters and sort carry over to other pages and to a new search.
+  const keptQuery: Record<string, string> = { ...filterQuery, ...(sort !== "relevant" && { sort }) };
+  const pageHref = (p: number) => ({ pathname: "/jobs" as const, query: { ...baseQuery, ...keptQuery, page: String(p) } });
 
   return (
     <div>
@@ -48,12 +76,18 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
             <option key={c} value={c}>{t(c)}</option>
           ))}
         </select>
+        {/* A new search keeps the filters. */}
+        {Object.entries(keptQuery).map(([key, value]) => (
+          <input key={key} type="hidden" name={key} value={value} />
+        ))}
         <button className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700">{t("submit")}</button>
         <label className="flex w-full items-center gap-2 text-sm text-stone-600">
           <input type="checkbox" name="agencies" value="1" defaultChecked={includeAgencies} />
           {t("includeAgencies")}
         </label>
       </form>
+
+      <JobFilters selected={selected} counts={counts} baseQuery={baseQuery} country={country} sort={sort} />
 
       {!signedIn && (
         <p className="mt-6 text-sm text-stone-500">
@@ -79,9 +113,12 @@ export default async function JobsPage({ params, searchParams }: { params: Promi
 async function JobRow({ job, signedIn }: { job: JobListItem; signedIn: boolean }) {
   const t = await getTranslations("jobs");
   const format = await getFormatter();
-  const isNew = Date.now() - job.firstSeenAt.getTime() < 3 * 24 * 3600 * 1000;
+  const isNew = Date.now() - job.postedAt.getTime() < 3 * 24 * 3600 * 1000;
   const place = [job.city, job.country && t(job.country)].filter(Boolean).join(", ");
   const mode = job.remoteType === "remote" ? t("remote") : job.remoteType === "hybrid" ? t("hybrid") : null;
+  const tf = await getTranslations("filters");
+  // "mid" is only the default for titles without a level word, so it isn't shown.
+  const level = job.seniority === "mid" ? null : tf(`level.${job.seniority}`);
 
   return (
     <li className="flex items-start gap-4 p-4">
@@ -102,7 +139,8 @@ async function JobRow({ job, signedIn }: { job: JobListItem; signedIn: boolean }
           {job.companyName}
           {place && ` · ${place}`}
           {mode && ` · ${mode}`}
-          {` · ${format.relativeTime(job.firstSeenAt)}`}
+          {level && ` · ${level}`}
+          {` · ${t("posted", { when: format.relativeTime(job.postedAt) })}`}
         </p>
         {signedIn && (
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-stone-500">

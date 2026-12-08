@@ -17,10 +17,12 @@ import {
 import {
   COMPANY_TYPES,
   COUNTRIES,
+  JOB_FUNCTIONS,
   JOB_SOURCES,
   LOCALES,
   REMOTE_TYPES,
   SALARY_PERIODS,
+  SENIORITY_LEVELS,
   type ProfileData,
 } from "@jobhunt/shared";
 
@@ -40,6 +42,8 @@ export const salaryPeriodEnum = pgEnum("salary_period", SALARY_PERIODS);
 export const remoteTypeEnum = pgEnum("remote_type", REMOTE_TYPES);
 export const companyTypeEnum = pgEnum("company_type", COMPANY_TYPES);
 export const jobSourceEnum = pgEnum("job_source", JOB_SOURCES);
+export const jobFunctionEnum = pgEnum("job_function", JOB_FUNCTIONS);
+export const seniorityEnum = pgEnum("seniority", SENIORITY_LEVELS);
 
 // ───────────────────────── Users ─────────────────────────
 
@@ -166,6 +170,9 @@ export const jobs = pgTable(
     city: text(),
     locationText: text(),
     remoteType: remoteTypeEnum(),
+    /** From the title (classifyTitle in @jobhunt/sources); `pnpm reclassify` recomputes it. */
+    jobFunction: jobFunctionEnum().notNull().default("other"),
+    seniority: seniorityEnum().notNull().default("mid"),
     salaryMin: numeric({ mode: "number" }),
     salaryMax: numeric({ mode: "number" }),
     salaryCurrency: text(),
@@ -177,6 +184,12 @@ export const jobs = pgTable(
     descriptionSimhash: bigint({ mode: "bigint" }).notNull(),
     /** How many separate postings (reposts) we've linked to this job. */
     postingCount: integer().notNull().default(1),
+    /**
+     * When the company first posted it: the source's date, or when we first saw
+     * it if the source gives none (never later than that). A repost keeps the
+     * original date, so it doesn't come back as new.
+     */
+    postedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** Set when the job disappears from every source. */
@@ -188,6 +201,9 @@ export const jobs = pgTable(
     uniqueIndex("jobs_fingerprint_idx").on(t.fingerprint),
     index("jobs_company_idx").on(t.companyId),
     index("jobs_country_last_seen_idx").on(t.country, t.lastSeenAt),
+    index("jobs_function_idx").on(t.jobFunction),
+    index("jobs_seniority_idx").on(t.seniority),
+    index("jobs_posted_at_idx").on(t.postedAt),
     // Trigram index: substring search that also works for Chinese, which has no spaces.
     index("jobs_title_trgm_idx").using("gin", sql`${t.normalizedTitle} gin_trgm_ops`),
   ],

@@ -1,5 +1,5 @@
 import type { Country, NormalizedPosting } from "@jobhunt/shared";
-import { htmlToText, parseLocation } from "../normalize";
+import { countryFromName, htmlToText, parseLocation } from "../normalize";
 import type { CrawlTarget, FetchOptions, SourceAdapter } from "../types";
 
 /**
@@ -113,14 +113,6 @@ async function getJson<T>(fetchImpl: typeof fetch, url: string, init: RequestIni
   throw new Error(`workday ${url}: ${lastError}`);
 }
 
-const COUNTRY_NAMES: Record<string, Country> = {
-  "united states": "US",
-  "united states of america": "US",
-  usa: "US",
-  us: "US",
-  taiwan: "TW",
-  "taiwan, province of china": "TW",
-};
 
 function flatten(facets: Facet[] = []): Facet[] {
   return facets.flatMap((f) => [f, ...flatten((f.values ?? []).filter((v): v is Facet => "facetParameter" in v))]);
@@ -139,7 +131,7 @@ export function marketFilter(facets: Facet[] = []): Record<string, string[]> | n
 
   for (const f of all) {
     const ids = valuesOf(f)
-      .filter((v) => COUNTRY_NAMES[v.descriptor.trim().toLowerCase()])
+      .filter((v) => countryFromName(v.descriptor))
       .map((v) => v.id);
     if (ids.length) return { [f.facetParameter]: ids };
   }
@@ -174,7 +166,7 @@ export function detailToPosting(d: DetailResponse, target: CrawlTarget, tenant: 
   const alpha2 = info.jobRequisitionLocation?.country?.alpha2Code?.toUpperCase();
   const countryName = (info.jobRequisitionLocation?.country?.descriptor ?? info.country?.descriptor ?? "").toLowerCase();
   const country: Country | null =
-    alpha2 === "US" || alpha2 === "TW" ? alpha2 : (COUNTRY_NAMES[countryName] ?? (alpha2 ? null : loc.country));
+    alpha2 === "US" || alpha2 === "TW" ? alpha2 : (countryFromName(countryName) ?? (alpha2 ? null : loc.country));
   const remote = info.remoteType ? parseLocation(info.remoteType).remoteType : null;
 
   return {

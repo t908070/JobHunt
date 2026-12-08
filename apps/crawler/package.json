@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "crawl": "tsx --env-file=../../.env src/crawl.ts",
+    "reclassify": "tsx --env-file=../../.env src/reclassify.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

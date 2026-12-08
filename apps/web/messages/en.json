@@ -36,7 +36,8 @@
     "markApplied": "I applied",
     "hide": "Hide",
     "blockCompany": "Hide this company",
-    "loginToSave": "Sign in to track applications and hide jobs"
+    "loginToSave": "Sign in to track applications and hide jobs",
+    "posted": "Posted {when}"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -125,5 +126,68 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveError": "Couldn't save. Check the fields and try again."
+  },
+  "filters": {
+    "function": "Job function",
+    "seniority": "Level",
+    "level": {
+      "intern": "Intern",
+      "entry": "Entry level / New grad",
+      "mid": "Mid level",
+      "senior": "Senior",
+      "lead": "Staff / Principal / Lead",
+      "manager": "Manager",
+      "director": "Director & above"
+    },
+    "location": "Location",
+    "workMode": "Work mode",
+    "area": "Area",
+    "clear": "Clear",
+    "clearAll": "Clear all filters",
+    "remove": "Remove",
+    "fn": {
+      "software": "Software Engineering",
+      "data_ai": "Data & AI",
+      "hardware": "Hardware & Semiconductors",
+      "product": "Product Management",
+      "program": "Program & Project Management",
+      "design": "Design",
+      "marketing": "Marketing & PR",
+      "sales": "Sales & Business Development",
+      "customer": "Customer Success & Support",
+      "operations": "Operations & Strategy",
+      "finance": "Finance & Accounting",
+      "hr": "HR & Recruiting",
+      "legal": "Legal & Policy",
+      "other": "Other"
+    },
+    "remote": {
+      "onsite": "On-site",
+      "hybrid": "Hybrid",
+      "remote": "Remote"
+    },
+    "metro": {
+      "taipei": "Taipei",
+      "hsinchu": "Hsinchu",
+      "taoyuan": "Taoyuan",
+      "taichung": "Taichung",
+      "tainan": "Tainan",
+      "kaohsiung": "Kaohsiung",
+      "sf_bay": "SF Bay Area",
+      "seattle": "Seattle",
+      "new_york": "New York",
+      "austin": "Austin",
+      "boston": "Boston",
+      "chicago": "Chicago",
+      "los_angeles": "Los Angeles",
+      "washington_dc": "Washington, DC",
+      "atlanta": "Atlanta",
+      "denver": "Denver"
+    },
+    "sortBy": "Sort by",
+    "sort": {
+      "relevant": "Recommended",
+      "newest": "Most recent"
+    }
   }
 }

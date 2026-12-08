@@ -2,6 +2,7 @@ import { companies, jobPostings, jobs, type Db } from "@jobhunt/db";
 import type { NormalizedPosting } from "@jobhunt/shared";
 import {
   classifyCompany,
+  classifyTitle,
   isLikelyRepost,
   jobFingerprint,
   normalizeCompanyName,
@@ -147,6 +148,9 @@ export async function ingestCompany(db: Db, target: CrawlTarget, postings: Norma
             city: p.city,
             locationText: p.locationText,
             remoteType: p.remoteType,
+            ...classifyTitle(p.title),
+            // A date in the future (Workday start dates) is not a posting date.
+            postedAt: p.postedAt && p.postedAt < now ? p.postedAt : now,
             salaryMin: p.salary?.min ?? null,
             salaryMax: p.salary?.max ?? null,
             salaryCurrency: p.salary?.currency ?? null,

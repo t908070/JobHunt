@@ -124,6 +124,23 @@ const US_ABBR_RE = /^(NYC|SF|SEA|CHI)\b/;
 /** Segments that describe how you work, not where. */
 const WORK_MODE_RE = /^(remote|hybrid|distributed|onsite|on-site|in-office|office|anywhere|united states|usa?|us)\b/i;
 
+const COUNTRY_NAMES: Record<string, Country> = {
+  "united states": "US",
+  "united states of america": "US",
+  usa: "US",
+  us: "US",
+  taiwan: "TW",
+  "taiwan, province of china": "TW",
+  "republic of china": "TW",
+  台灣: "TW",
+  臺灣: "TW",
+};
+
+/** "United States of America" / "USA" / "Taiwan" → a market we serve; anything else → null. */
+export function countryFromName(name: string | null | undefined): Country | null {
+  return COUNTRY_NAMES[(name ?? "").trim().toLowerCase()] ?? null;
+}
+
 /** Best-effort location parse. Returns null country for markets we don't serve. */
 export function parseLocation(text: string): { country: Country | null; city: string | null; remoteType: RemoteType | null } {
   const t = text || "";

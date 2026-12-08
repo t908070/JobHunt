@@ -36,6 +36,20 @@
       "when": 1796500595654,
       "tag": "0004_workday_source",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796593537557,
+      "tag": "0005_job_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796745985919,
+      "tag": "0006_job_posted_at",
+      "breakpoints": true
     }
   ]
 }
