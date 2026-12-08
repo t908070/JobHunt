@@ -9,8 +9,9 @@ import { ingestCompany } from "./ingest";
 import { TARGETS } from "./targets";
 
 const db = createDb();
-// Optional: crawl one company by slug or name, e.g. `pnpm crawl appier` or `pnpm crawl NVIDIA`.
-const only = process.argv[2]?.toLowerCase();
+// Optional: crawl one company by slug or name (`pnpm crawl appier`, `pnpm crawl NVIDIA`)
+// or one source (`pnpm crawl lever`). Several may be given: `pnpm crawl greenhouse ashby`.
+const only = process.argv.slice(2).map((a) => a.toLowerCase());
 
 /** Source job IDs we already store for this company, so sources like Workday skip their details. */
 async function knownIds(db: Db, target: CrawlTarget): Promise<Set<string>> {
@@ -25,7 +26,9 @@ async function knownIds(db: Db, target: CrawlTarget): Promise<Set<string>> {
 }
 
 let failed = 0;
-const selected = TARGETS.filter((t) => !only || t.slug?.toLowerCase() === only || t.companyName?.toLowerCase() === only);
+const selected = TARGETS.filter(
+  (t) => !only.length || only.some((o) => t.source === o || t.slug?.toLowerCase() === o || t.companyName?.toLowerCase() === o),
+);
 for (const target of selected) {
   const label = target.companyName ?? target.slug ?? target.url;
   try {
@@ -44,4 +47,8 @@ for (const target of selected) {
 }
 
 await db.$client.end();
-process.exit(failed ? 1 : 0);
+console.log(`Done: ${selected.length - failed} of ${selected.length} companies crawled, ${failed} failed.`);
+// A few failures are normal (a site rate-limits us, a board moves) and are
+// retried tomorrow. Fail the run, so the scheduled job shows red, only when
+// many companies fail at once: then something is broken on our side.
+process.exit(failed > Math.max(2, selected.length * 0.2) ? 1 : 0);

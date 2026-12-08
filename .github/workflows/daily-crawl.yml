@@ -1,0 +1,33 @@
+# Recrawls every company once a day and applies new database migrations first.
+# Needs the repository secret DATABASE_URL (Supabase session pooler, port 5432).
+name: Daily crawl
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 19:00 UTC = 03:00 in Taiwan
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The scripts load ../../.env; in CI the values come from the secrets above.
+      - run: touch .env
+      - name: Apply database migrations
+        run: pnpm db:migrate
+      - name: Crawl
+        run: pnpm crawl

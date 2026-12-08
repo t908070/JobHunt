@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const userId = session.user.id;
   const ext = mimeType === "application/pdf" ? "pdf" : "docx";
   const key = `resumes/${userId}/${randomUUID()}.${ext}`;
-  await putFile(key, bytes);
+  await putFile(key, bytes, mimeType);
   const [resume] = await getDb()
     .insert(resumes)
     .values({

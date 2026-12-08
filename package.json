@@ -11,7 +11,10 @@
     "db:generate": "pnpm --filter @jobhunt/db generate",
     "db:migrate": "pnpm --filter @jobhunt/db migrate",
     "db:studio": "pnpm --filter @jobhunt/db studio",
-    "crawl": "pnpm --filter @jobhunt/crawler crawl"
+    "crawl": "pnpm --filter @jobhunt/crawler crawl",
+    "reclassify": "pnpm --filter @jobhunt/crawler reclassify",
+    "crawl:daily": "bash scripts/daily-crawl.sh",
+    "schedule:crawl": "bash scripts/schedule-crawl.sh"
   },
   "devDependencies": {
     "turbo": "^2.11.13",
