@@ -6,7 +6,7 @@ Production runs on three free tiers:
 | --- | --- | --- |
 | Web app | Vercel (Hobby) | Hobby is for non-commercial use; move to Pro before launching commercially. |
 | Database + resume files | Supabase, Tokyo region | Free: 500 MB database (we use ~70 MB), 1 GB storage. Projects pause after a week without activity; the daily crawl keeps it active. |
-| Daily crawl | GitHub Actions | `.github/workflows/daily-crawl.yml`, 03:00 Taiwan time, plus a manual "Run workflow" button. |
+| Daily crawl | GitHub Actions | `.github/workflows/daily-crawl.yml`, 16:00 Taiwan time, plus a manual "Run workflow" button. |
 
 ## 1. Supabase
 
@@ -23,7 +23,7 @@ The `uploads` storage bucket is created automatically, private, on the first res
 
 1. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
    - `DATABASE_URL` = the **session pooler** URI (port 5432).
-2. **Actions** tab → **Daily crawl** → **Run workflow**. It applies all migrations, then crawls every company (~10–20 minutes). From then on it runs every day.
+2. **Actions** tab → **Daily crawl** → **Run workflow**. It applies all migrations, then crawls every company and adds jobs published in the last 10 days. From then on it runs every day at 16:00 Taiwan time: it adds new jobs, keeps the ones still listed open, and closes the ones that were taken down. Set `CRAWL_MAX_AGE_DAYS` to change the 10-day window.
 
 To run migrations from your own machine instead: `DATABASE_URL='<session pooler URI>' pnpm db:migrate`.
 

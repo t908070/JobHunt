@@ -15,6 +15,8 @@ export interface CrawlTarget {
 export interface FetchOptions {
   /** Source job IDs we already store, so a source can skip fetching their details. */
   knownIds?: Set<string>;
+  /** Skip fetching details of new postings published before this date. */
+  postedAfter?: Date;
 }
 
 /**

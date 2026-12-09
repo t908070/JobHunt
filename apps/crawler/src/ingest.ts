@@ -20,6 +20,8 @@ export interface IngestStats {
   /** New source ID, but matched to a job we already had. */
   reposts: number;
   unchanged: number;
+  /** New to us but published before the cutoff, so not added. */
+  tooOld: number;
   closed: number;
 }
 
@@ -77,35 +79,66 @@ async function findCanonicalJob(
   return match ? { jobId: match.id, how: "repost" } : null;
 }
 
-export async function ingestCompany(db: Db, target: CrawlTarget, postings: NormalizedPosting[]): Promise<IngestStats> {
-  const stats: IngestStats = { fetched: postings.length, outOfMarket: 0, newJobs: 0, reposts: 0, unchanged: 0, closed: 0 };
+const postingKey = (source: string, id: string) => `${source}\u0000${id}`;
+const CHUNK = 1000;
+
+/** Marks postings (and their jobs) as still listed, in a few queries instead of two per posting. */
+async function markSeen(db: Db, postings: NormalizedPosting[]): Promise<number> {
+  let touched = 0;
+  const bySource = new Map<NormalizedPosting["source"], string[]>();
+  for (const p of postings) bySource.set(p.source, [...(bySource.get(p.source) ?? []), p.sourceJobId]);
+  for (const [source, ids] of bySource) {
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const chunk = ids.slice(i, i + CHUNK);
+      const now = new Date();
+      const rows = await db
+        .update(jobPostings)
+        .set({ lastSeenAt: now })
+        .where(and(eq(jobPostings.source, source), inArray(jobPostings.sourceJobId, chunk)))
+        .returning({ jobId: jobPostings.jobId });
+      const jobIds = [...new Set(rows.map((r) => r.jobId))];
+      if (jobIds.length) await db.update(jobs).set({ lastSeenAt: now, closedAt: null }).where(inArray(jobs.id, jobIds));
+      touched += rows.length;
+    }
+  }
+  return touched;
+}
+
+/**
+ * Stores one company's current listing. Postings we already have are only marked
+ * as still open; new ones are added if published on or after postedAfter (or with
+ * no date); jobs no longer listed are closed.
+ */
+export async function ingestCompany(
+  db: Db,
+  target: CrawlTarget,
+  postings: NormalizedPosting[],
+  postedAfter?: Date,
+): Promise<IngestStats> {
+  const stats: IngestStats = { fetched: postings.length, outOfMarket: 0, newJobs: 0, reposts: 0, unchanged: 0, tooOld: 0, closed: 0 };
   const runStartedAt = new Date();
   const companyName = target.companyName ?? postings[0]?.companyName;
   if (!companyName) return stats;
   const company = await upsertCompany(db, target, companyName);
   const normalizedCompany = company.normalizedName;
 
-  for (const p of postings) {
-    if (p.known) {
-      // Already stored and still listed: keep it open, nothing else changed.
-      const touched = await db
-        .update(jobs)
-        .set({ lastSeenAt: new Date(), closedAt: null })
-        .where(
-          inArray(
-            jobs.id,
-            db
-              .select({ id: jobPostings.jobId })
-              .from(jobPostings)
-              .where(and(eq(jobPostings.source, p.source), eq(jobPostings.sourceJobId, p.sourceJobId))),
-          ),
-        )
-        .returning({ id: jobs.id });
+  // Everything this company already has on file, in one query.
+  const stored = new Set(
+    (
       await db
-        .update(jobPostings)
-        .set({ lastSeenAt: new Date() })
-        .where(and(eq(jobPostings.source, p.source), eq(jobPostings.sourceJobId, p.sourceJobId)));
-      if (touched.length) stats.unchanged++;
+        .select({ source: jobPostings.source, id: jobPostings.sourceJobId })
+        .from(jobPostings)
+        .innerJoin(jobs, eq(jobs.id, jobPostings.jobId))
+        .where(eq(jobs.companyId, company.id))
+    ).map((r) => postingKey(r.source, r.id)),
+  );
+  const seen = postings.filter((p) => p.known || stored.has(postingKey(p.source, p.sourceJobId)));
+  stats.unchanged = await markSeen(db, seen);
+
+  for (const p of postings) {
+    if (p.known || stored.has(postingKey(p.source, p.sourceJobId))) continue;
+    if (postedAfter && p.postedAt && p.postedAt < postedAfter) {
+      stats.tooOld++;
       continue;
     }
     // Only markets we serve (TW, US). Remote jobs with no country are skipped for now.

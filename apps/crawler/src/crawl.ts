@@ -1,6 +1,8 @@
 /**
  * Crawls every curated company once. Run with: pnpm crawl
- * Phase 1 moves this into a scheduled background job (Inngest), once or twice a day.
+ * Runs daily in GitHub Actions (.github/workflows/daily-crawl.yml). Each run adds
+ * new jobs published in the last CRAWL_MAX_AGE_DAYS days (default 10), keeps
+ * jobs we already store open while they are listed, and closes the rest.
  */
 import { companies, createDb, jobPostings, jobs, type Db } from "@jobhunt/db";
 import { getAdapter, normalizeCompanyName, type CrawlTarget } from "@jobhunt/sources";
@@ -11,6 +13,8 @@ import { TARGETS } from "./targets";
 const db = createDb();
 // Optional: crawl one company by slug or name (`pnpm crawl appier`, `pnpm crawl NVIDIA`)
 // or one source (`pnpm crawl lever`). Several may be given: `pnpm crawl greenhouse ashby`.
+const MAX_AGE_DAYS = Number(process.env.CRAWL_MAX_AGE_DAYS) || 10;
+const postedAfter = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000);
 const only = process.argv.slice(2).map((a) => a.toLowerCase());
 
 /** Source job IDs we already store for this company, so sources like Workday skip their details. */
@@ -32,10 +36,13 @@ const selected = TARGETS.filter(
 for (const target of selected) {
   const label = target.companyName ?? target.slug ?? target.url;
   try {
-    const postings = await getAdapter(target.source).fetchPostings(target, fetch, { knownIds: await knownIds(db, target) });
-    const s = await ingestCompany(db, target, postings);
+    const postings = await getAdapter(target.source).fetchPostings(target, fetch, {
+      knownIds: await knownIds(db, target),
+      postedAfter,
+    });
+    const s = await ingestCompany(db, target, postings, postedAfter);
     console.log(
-      `${label}: fetched ${s.fetched}, new ${s.newJobs}, reposts ${s.reposts}, unchanged ${s.unchanged}, closed ${s.closed}, outside TW/US ${s.outOfMarket}`,
+      `${label}: fetched ${s.fetched}, new ${s.newJobs}, reposts ${s.reposts}, unchanged ${s.unchanged}, too old ${s.tooOld}, closed ${s.closed}, outside TW/US ${s.outOfMarket}`,
     );
   } catch (err) {
     // A failed fetch must not close that company's jobs, so we skip ingest entirely.

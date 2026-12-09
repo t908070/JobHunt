@@ -1,10 +1,11 @@
-# Recrawls every company once a day and applies new database migrations first.
+# Recrawls every company once a day: adds jobs published in the last 10 days,
+# closes jobs no longer listed, and applies new database migrations first.
 # Needs the repository secret DATABASE_URL (Supabase session pooler, port 5432).
 name: Daily crawl
 
 on:
   schedule:
-    - cron: "0 19 * * *" # 19:00 UTC = 03:00 in Taiwan
+    - cron: "0 8 * * *" # 08:00 UTC = 16:00 in Taiwan (GitHub may start it a little late)
   workflow_dispatch: # "Run workflow" button in the Actions tab
 
 concurrency:
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:

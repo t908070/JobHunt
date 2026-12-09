@@ -232,6 +232,9 @@ export const workday: SourceAdapter = {
         out.push(knownPosting(p, id, target, origin, site));
         continue;
       }
+      // Too old to add: Workday lists the age ("Posted 30+ Days Ago"), so we skip its details.
+      const posted = postedOnToDate(p.postedOn);
+      if (options.postedAfter && posted && posted < options.postedAfter) continue;
       // Without a market filter, skip postings whose location is clearly elsewhere.
       if (!filter && p.locationsText && !/\d+ locations/i.test(p.locationsText) && !parseLocation(p.locationsText).country) continue;
       toFetch.push(p);
